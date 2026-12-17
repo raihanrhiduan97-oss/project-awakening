@@ -11,11 +11,21 @@
   <title>PROJECT AWAKENING</title>
 </head>
 <body>
-  <div class="app-shell">
+  <section id="loginGate" class="login-gate">
+    <div class="login-card">
+      <div class="eyebrow">PROJECT AWAKENING · PRIVATE ACCESS</div>
+      <div class="login-emblem">✦</div>
+      <h1>HUNTER AUTHENTICATION</h1>
+      <p id="loginMessage">Sign in with your authorised Google account to access your private Hunter System.</p>
+      <button id="googleLoginBtn" class="primary-btn full-btn">Continue with Google</button>
+      <small>Single-user access · Cloud sync · Private database</small>
+    </div>
+  </section>
+  <div class="app-shell" id="appShell" hidden>
     <header class="topbar">
       <div>
         <div class="eyebrow">PROJECT AWAKENING</div>
-        <div class="brand">THE HUNTER SYSTEM</div>
+        <div class="brand">THE HUNTER SYSTEM</div><div class="cloud-indicator" id="cloudStatus">PRIVATE CLOUD</div>
       </div>
       <button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙</button>
     </header>
@@ -144,6 +154,10 @@
     <div class="dialog-head"><div class="eyebrow">SYSTEM MESSAGE</div><button class="icon-btn" id="closeDialog">✕</button></div>
     <div id="dialogContent"></div>
   </dialog>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
   <script src="app.js"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {

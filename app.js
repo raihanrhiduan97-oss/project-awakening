@@ -40,28 +40,48 @@ const DEFAULT = {
   dungeon:{active:false,lastTick:null,battles:0,kills:0,coins:0,report:"No battle report yet."}
 };
 let state = loadState();
+function normalizeState(saved){
+  saved=saved&&typeof saved==="object"?saved:{};
+  return {
+    ...JSON.parse(JSON.stringify(DEFAULT)),
+    ...saved,
+    missions: Array.isArray(saved.missions) ? saved.missions : [],
+    profile:{...DEFAULT.profile,...(saved.profile||{})},
+    missionHistory: Array.isArray(saved.missionHistory) ? saved.missionHistory : [],
+    quests: { ...DEFAULT.quests, ...(saved.quests || {}) },
+    prayers: { ...DEFAULT.prayers, ...(saved.prayers || {}) },
+    discipline: { ...DEFAULT.discipline, ...(saved.discipline || {}) },
+    dungeon: { ...DEFAULT.dungeon, ...(saved.dungeon || {}) },
+    allocatedAttributes: { ...DEFAULT.allocatedAttributes, ...(saved.allocatedAttributes || {}) },
+    unlockedSkills: Array.isArray(saved.unlockedSkills) ? saved.unlockedSkills : [],
+    armory:{...DEFAULT.armory,...(saved.armory||{}),inventory:Array.isArray(saved.armory?.inventory)?saved.armory.inventory:[...DEFAULT.armory.inventory],equipped:{...DEFAULT.armory.equipped,...(saved.armory?.equipped||{})},upgrades:{...(saved.armory?.upgrades||{})},materials:{...DEFAULT.armory.materials,...(saved.armory?.materials||{})}}
+  };
+}
 function loadState(){
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-    return {
-      ...DEFAULT,
-      ...saved,
-      missions: Array.isArray(saved.missions) ? saved.missions : [],
-      profile:{...DEFAULT.profile,...(saved.profile||{})},
-      missionHistory: Array.isArray(saved.missionHistory) ? saved.missionHistory : [],
-      quests: { ...DEFAULT.quests, ...(saved.quests || {}) },
-      prayers: { ...DEFAULT.prayers, ...(saved.prayers || {}) },
-      discipline: { ...DEFAULT.discipline, ...(saved.discipline || {}) },
-      dungeon: { ...DEFAULT.dungeon, ...(saved.dungeon || {}) },
-      allocatedAttributes: { ...DEFAULT.allocatedAttributes, ...(saved.allocatedAttributes || {}) },
-      unlockedSkills: Array.isArray(saved.unlockedSkills) ? saved.unlockedSkills : [],
-      armory:{...DEFAULT.armory,...(saved.armory||{}),inventory:Array.isArray(saved.armory?.inventory)?saved.armory.inventory:[...DEFAULT.armory.inventory],equipped:{...DEFAULT.armory.equipped,...(saved.armory?.equipped||{})},upgrades:{...(saved.armory?.upgrades||{})},materials:{...DEFAULT.armory.materials,...(saved.armory?.materials||{})}}
-    };
-  } catch (error) {
-    return JSON.parse(JSON.stringify(DEFAULT));
+  try { return normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}")); }
+  catch(error){ return normalizeState({}); }
+}
+let firebaseDb=null, firebaseAuth=null, signedInUser=null, stateReady=false, saveTimer=null, appSetupDone=false;
+function save(){
+  if(firebaseDb && signedInUser && stateReady){
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(async()=>{
+      try{
+        const payload=JSON.parse(JSON.stringify(state));
+        const raw=JSON.stringify(payload);
+        if(raw.length>950000) throw new Error("Your Hunter data is too large for one secure database record. Remove large mission evidence files first.");
+        await firebaseDb.collection("users").doc(signedInUser.uid).collection("private").doc("state").set({state:payload,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+        setCloudStatus("SYNCED",true);
+      }catch(err){console.error("Cloud save failed",err);setCloudStatus("SYNC ERROR",false);}
+    },650);
+  } else if(!window.AWAKENING_FIREBASE_CONFIG){
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
   }
 }
-function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}
+function setCloudStatus(label,ok){
+  const node=document.getElementById("cloudStatus");
+  if(node){node.textContent=label;node.style.color=ok?"#75d6b0":"#ff8c8c";}
+}
 function xpNeeded(level){return 100 + (level-1)*35;}
 function rankFor(level){if(level<=10)return "E-CLASS";if(level<=20)return "D-CLASS";if(level<=30)return "C-CLASS";if(level<=50)return "B-CLASS";if(level<=75)return "A-CLASS";if(level<=100)return "S-CLASS";if(level<=150)return "SS-CLASS";return "NATIONAL LEVEL";}
 function addXP(amount){state.xp+=amount;state.totalXp+=amount;while(state.xp>=xpNeeded(state.level)){state.xp-=xpNeeded(state.level);state.level++;}save();render();}
@@ -413,6 +433,51 @@ function onOrientation(event){
 }
 function stopQibla(){window.removeEventListener('deviceorientationabsolute',onOrientation,true);window.removeEventListener('deviceorientation',onOrientation,true);}
 
+
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function exportHunterData(){
+ const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="project-awakening-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(url);
+}
+function showLoginMessage(message){const el=document.getElementById("loginMessage");if(el)el.textContent=message;}
+function startPrivateApp(){
+ const cfg=window.AWAKENING_FIREBASE_CONFIG||{};
+ const configured=cfg.apiKey&&cfg.apiKey!=="REPLACE_API_KEY"&&cfg.projectId&&cfg.projectId!=="REPLACE_PROJECT_ID";
+ const gate=document.getElementById("loginGate"),shell=document.getElementById("appShell"),loginBtn=document.getElementById("googleLoginBtn");
+ if(!configured){showLoginMessage("Setup required: add your Firebase web config and authorised Google email in firebase-config.js, then publish the updated files.");loginBtn.disabled=true;loginBtn.textContent="Firebase setup required";return;}
+ if(!window.firebase){showLoginMessage("Firebase could not load. Check your internet connection and reload.");return;}
+ firebase.initializeApp(cfg);firebaseAuth=firebase.auth();firebaseDb=firebase.firestore();
+ loginBtn.onclick=()=>{const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});firebaseAuth.signInWithRedirect(provider).catch(err=>showLoginMessage("Google sign-in failed: "+err.message));};
+ firebaseAuth.getRedirectResult().catch(err=>showLoginMessage("Sign-in failed: "+err.message));
+ firebaseAuth.onAuthStateChanged(async user=>{
+  if(!user){signedInUser=null;stateReady=false;shell.hidden=true;gate.hidden=false;showLoginMessage("Sign in with your authorised Google account to access your private Hunter System.");return;}
+  if(!window.AWAKENING_OWNER_UID||window.AWAKENING_OWNER_UID.indexOf("REPLACE_")===0){
+    showLoginMessage("SETUP STEP: Copy this Firebase Authentication UID into firebase-config.js and Firestore Rules: "+user.uid+". Keep this tab open; after updating the files, reload the app.");
+    return;
+  }
+  if(user.uid!==window.AWAKENING_OWNER_UID){
+    await firebaseAuth.signOut();showLoginMessage("Access denied. This Hunter System is locked to its owner's Google account.");return;
+  }
+  signedInUser=user;showLoginMessage("Verifying your private Hunter data…");
+  try{
+   const ref=firebaseDb.collection("users").doc(user.uid).collection("private").doc("state");
+   const snap=await ref.get();
+   if(snap.exists&&snap.data().state){state=normalizeState(snap.data().state);localStorage.removeItem(STORAGE_KEY);}
+   else{
+    const legacy=localStorage.getItem(STORAGE_KEY);
+    if(legacy){state=normalizeState(JSON.parse(legacy));await ref.set({state:JSON.parse(JSON.stringify(state)),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});localStorage.removeItem(STORAGE_KEY);}
+    else{state=normalizeState({});await ref.set({state:JSON.parse(JSON.stringify(state)),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}
+   }
+   stateReady=true;
+   if(state.dungeon.active){resolveAFK();state.dungeon.active=false;}
+   gate.hidden=true;shell.hidden=false;if(!appSetupDone){setup();appSetupDone=true;}render();setCloudStatus("SYNCED",true);
+  }catch(err){
+   console.error(err);shell.hidden=true;gate.hidden=false;
+   showLoginMessage("Could not access your private database. Check Firestore Security Rules and confirm your account UID is authorised. Details: "+err.message);
+  }
+ });
+}
+
 function setup(){
  document.getElementById("dungeonBtn").addEventListener("click",deployDungeon);
  document.getElementById("battleReportBtn").addEventListener("click",showReport);
@@ -426,7 +491,9 @@ function setup(){
  document.getElementById("maintainedBtn").addEventListener("click",()=>recordDiscipline(true));
  document.getElementById("slipBtn").addEventListener("click",()=>showDialog("<h3>Record a slip?</h3><p>This will reset your discipline streak, trigger a recovery mission and apply a temporary Hunter debuff. Continue only if you are ready to record honestly.</p><div class='button-row'><button class='secondary-btn' id='cancelSlip'>Cancel</button><button class='danger-btn' id='confirmSlip'>Confirm slip</button></div>"));
  document.getElementById("closeDialog").onclick=()=>document.getElementById("actionDialog").close();
- document.getElementById("settingsBtn").onclick=()=>showDialog("<h3>Prototype settings</h3><p>Data is currently stored locally in this browser on this device. It is not synced to Google Sheets yet. Do not use this prototype for sensitive records.</p><button class='primary-btn' id='okDialog'>Close</button>");
+ document.getElementById("settingsBtn").onclick=()=>showDialog(`<h3>Private Hunter Settings</h3><p><b>Account:</b> ${escapeHtml(signedInUser?.email||"Google account")}<br><b>Cloud:</b> <span>CONNECTED</span></p><p>Your Hunter data is stored in your private Firestore account and synchronised across your signed-in devices.</p><div class="button-row"><button class="secondary-btn" id="exportHunterData">Export backup</button><button class="danger-btn" id="signOutHunter">Sign out</button></div><button class="primary-btn full-btn" id="okDialog">Close</button>`);
+ document.getElementById("exportHunterData").onclick=exportHunterData;
+ document.getElementById("signOutHunter").onclick=()=>firebaseAuth.signOut();
  document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>openView(b.dataset.view)));
  document.getElementById("actionDialog").addEventListener("click",e=>{if(e.target.id==="confirmSlip"){document.getElementById("actionDialog").close();recordDiscipline(false);}if(e.target.id==="cancelSlip")document.getElementById("actionDialog").close();});
 }
@@ -440,16 +507,11 @@ function openView(view){
   health:"<h3>Health & Fitness</h3><p>Hunter Daily Training now includes push-ups, sit-ups, pull-ups, indoor cycling and indoor stepper. Next modules: food diary, sleep, body metrics, step tracking and hiking tracker. Automatic background step tracking is not enabled in this prototype.</p>",
   worship:"<h3>Worship Hall</h3><p>Solat, Quran and puasa are tracked in the Islamic Lifestyle panel. Prayer and Quran completion are eligibility conditions for the Daily Completion Bonus only; they do not award individual XP. Fasting is tracked separately.</p><button class='primary-btn full-btn' id='qiblaOpenFromWorship'>☾ Open Qibla Compass</button>",
   armory:null,
-  profile:"<h3>Hunter Profile</h3><p>Level: "+state.level+"<br>Rank: "+rankFor(state.level)+"<br>Total XP: "+state.totalXp+"<br>Dungeon coins: "+state.dungeon.coins+"</p><button class='secondary-btn' id='resetDemo'>Reset demo data</button>"
+  profile:"<h3>Hunter Profile</h3><p>Level: "+state.level+"<br>Rank: "+rankFor(state.level)+"<br>Total XP: "+state.totalXp+"<br>Dungeon coins: "+state.dungeon.coins+"</p><button class='secondary-btn' id='resetDemo'>Sign out</button>"
  };
  showDialog(content[view]||"");
  const qiblaBtn=document.getElementById("qiblaOpenFromWorship");if(qiblaBtn)qiblaBtn.onclick=openQiblaCompass;
- const reset=document.getElementById("resetDemo");if(reset)reset.onclick=()=>{if(confirm("Reset all local prototype data?")){localStorage.removeItem(STORAGE_KEY);location.reload();}};
+ const reset=document.getElementById("resetDemo");if(reset)reset.onclick=()=>firebaseAuth.signOut();
 }
-// Resolve any deployed dungeon session when the app is reopened.
-if (state.dungeon.active) {
-  resolveAFK();
-  state.dungeon.active = false;
-  save();
-}
-setup();render();
+// Authentication and cloud state load must complete before the app becomes available.
+startPrivateApp();
