@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="PROJECT AWAKENING — The Hunter System">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <title>PROJECT AWAKENING</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">PROJECT AWAKENING</div>
+        <div class="brand">THE HUNTER SYSTEM</div>
+      </div>
+      <button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙</button>
+    </header>
+
+    <main>
+      <section class="hero panel">
+        <div class="hero-copy">
+          <div class="eyebrow">HUNTER PROFILE</div>
+          <h1 id="hunterTitle">E-CLASS ROOKIE</h1>
+          <div class="level-line"><span id="levelText">LEVEL 1</span><span id="xpText">0 / 100 XP</span></div>
+          <div class="progress"><div id="xpBar" class="progress-fill"></div></div>
+          <div class="hero-meta"><span id="rankText">E-CLASS</span><span id="cpText">COMBAT POWER 100</span></div>
+        </div>
+        <div class="hunter-emblem" aria-hidden="true"><span>✦</span><small>HUNTER</small></div>
+      </section>
+
+      <section class="stat-grid">
+        <article class="stat-card"><span>HP</span><strong id="hpStat">100</strong><small>HEALTH POINTS</small></article>
+        <article class="stat-card"><span>MP</span><strong id="mpStat">100</strong><small>MANA POINTS</small></article>
+        <article class="stat-card"><span>ATK</span><strong id="atkStat">20</strong><small>ATTACK POWER</small></article>
+        <article class="stat-card"><span>DEF</span><strong id="defStat">10</strong><small>DEFENCE</small></article>
+      </section>
+
+      <section class="section-head">
+        <div><div class="eyebrow">CHARACTER DEVELOPMENT</div><h2>Attribute Allocation</h2></div>
+        <span class="pill blue" id="attributePoints">0 POINTS</span>
+      </section>
+      <section class="panel attribute-panel">
+        <p class="muted">Earn 1 Attribute Point by completing all five Hunter Conditioning targets. Allocate points manually to strengthen your build.</p>
+        <div id="attributeList" class="attribute-list"></div>
+        <div class="tiny-note">Prototype allocation values: ATK +2 · DEF +2 · HP +10 · MP +10 per point. Values can be rebalanced later.</div>
+      </section>
+
+      <section class="section-head">
+        <div><div class="eyebrow">HUNTER DEVELOPMENT</div><h2>Skill Tree</h2></div>
+        <span class="pill blue" id="skillPoints">0 SKILL POINTS</span>
+      </section>
+      <section class="panel skill-panel">
+        <p class="muted">Earn 1 Skill Point for every 5 Hunter levels. Unlock skills when you meet their level and attribute requirements.</p>
+        <div id="skillTree" class="skill-tree"></div>
+        <div class="tiny-note">Skill effects are passive in this prototype. Active combat abilities will be connected to the battle engine in a later phase.</div>
+      </section>
+
+      <section class="section-head">
+        <div><div class="eyebrow">HEALTH & FITNESS</div><h2>Hunter Daily Training</h2></div>
+        <span class="pill" id="questCount">0 / 5</span>
+      </section>
+      <section class="panel training-panel">
+        <div class="training-banner">
+          <div class="training-mark">拳</div>
+          <div><b>HUNTER CONDITIONING PROGRAM</b><small>Strength · Core · Cardio</small></div>
+        </div>
+        <div class="training-note">Complete your daily targets. Increase reps and duration gradually as your fitness improves.</div>
+        <div id="questList" class="training-list"></div>
+        <div class="training-footer">Starter targets · Adjust in Training Settings as you progress.</div>
+        <button class="secondary-btn full-btn" id="trainingInfoBtn">Training guide & alternatives</button>
+      </section>
+
+      <section class="section-head">
+        <div><div class="eyebrow">ISLAMIC LIFESTYLE</div><h2>Worship Hall</h2></div>
+        <span class="pill" id="worshipGate">GATE INCOMPLETE</span>
+      </section>
+      <section class="panel worship-panel">
+        <div class="worship-heading"><span class="worship-symbol">☾</span><div><b>IBADAH TRACKER</b><small>Personal worship record · no individual XP</small></div></div>
+        <div class="qibla-entry"><div><b>QIBLA COMPASS</b><small>Find the direction of the Kaaba wherever you are.</small></div><button class="secondary-btn" id="qiblaOpenBtn">Open Compass ↗</button></div>
+        <div class="worship-subtitle">DAILY PRAYERS</div>
+        <div id="prayerList" class="prayer-grid"></div>
+        <div class="worship-subtitle">QURAN READING</div>
+        <div class="quran-row"><span>Daily minimum: 1 page</span><strong id="quranProgress">0 / 1 PAGE</strong></div>
+        <div class="button-row"><button class="secondary-btn" id="quranMinus">−</button><button class="primary-btn" id="quranPlus">Add page read</button></div>
+        <div class="worship-subtitle">FASTING TRACKER</div>
+        <div class="quran-row"><span id="fastingLabel">Fasting not recorded today</span><span class="status-text" id="fastingStatus">OPTIONAL LOG</span></div>
+        <button class="secondary-btn full-btn" id="fastingBtn">Record fast today</button>
+        <p class="tiny-note">Prayer and Quran completion qualify you for the Daily Completion Bonus. Fasting is tracked separately and is not a daily gate requirement.</p>
+      </section>
+
+      <section class="section-head">
+        <div><div class="eyebrow">REAL LIFE PROGRESSION</div><h2>Hunter Status</h2></div>
+        <button class="text-btn" data-view="health">View all ↗</button>
+      </section>
+      <section class="stat-grid three">
+        <article class="stat-card"><span>STEPS</span><strong id="stepsStat">0</strong><small>TODAY</small></article>
+        <article class="stat-card"><span>ACTIVITY</span><strong id="activityStat">0</strong><small>MINUTES</small></article>
+        <article class="stat-card"><span>QURAN</span><strong id="quranStat">0/1</strong><small>PAGES</small></article>
+      </section>
+
+      <section class="section-head">
+        <div><div class="eyebrow">AUTONOMOUS COMBAT</div><h2>AFK Dungeon</h2></div>
+        <span class="pill blue" id="dungeonStatus">NOT DEPLOYED</span>
+      </section>
+      <section class="panel dungeon-panel">
+        <div class="dungeon-art"><div class="portal">✧</div><div><b>SHADOW GATE</b><small>TRAINING DUNGEON · E-RANK</small></div></div>
+        <p class="muted">Deploy your Hunter. Combat progress will be simulated when you return to the app.</p>
+        <div class="button-row">
+          <button class="primary-btn" id="dungeonBtn">Deploy Hunter</button>
+          <button class="secondary-btn" id="battleReportBtn">Battle Report</button>
+        </div>
+        <div class="tiny-note">Offline progress is calculated on your next visit. The phone does not need to keep the app running.</div>
+      </section>
+
+      <section class="section-head">
+        <div><div class="eyebrow">PERSONAL DISCIPLINE</div><h2>Shadow Discipline</h2></div>
+        <span class="pill warning" id="streakPill">0 DAY STREAK</span>
+      </section>
+      <section class="panel discipline-panel">
+        <div class="discipline-row"><span>Boundary maintained today</span><span id="boundaryStatus" class="status-text">NOT RECORDED</span></div>
+        <div class="button-row">
+          <button class="secondary-btn" id="maintainedBtn">Maintained</button>
+          <button class="danger-btn" id="slipBtn">Record slip</button>
+        </div>
+        <p class="tiny-note">Private self-report. A slip triggers the agreed recovery mission and Hunter debuff rules. No judgement.</p>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-view="home"><span>⌂</span>Home</button>
+      <button class="nav-item" data-view="missions"><span>⚑</span>Missions</button>
+      <button class="nav-item" data-view="armory"><span>♜</span>Armory</button>
+      <button class="nav-item" data-view="health"><span>♥</span>Health</button>
+      <button class="nav-item" data-view="worship"><span>☾</span>Worship</button>
+      <button class="nav-item" data-view="profile"><span>♙</span>Profile</button>
+    </nav>
+  </div>
+
+  <dialog id="actionDialog">
+    <div class="dialog-head"><div class="eyebrow">SYSTEM MESSAGE</div><button class="icon-btn" id="closeDialog">✕</button></div>
+    <div id="dialogContent"></div>
+  </dialog>
+  <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+    }
+  </script>
+</body>
+</html>
