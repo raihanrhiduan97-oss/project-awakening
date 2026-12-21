@@ -494,11 +494,12 @@ function setup(){
  document.getElementById("slipBtn").addEventListener("click",()=>showDialog("<h3>Record a slip?</h3><p>This will reset your discipline streak, trigger a recovery mission and apply a temporary Hunter debuff. Continue only if you are ready to record honestly.</p><div class='button-row'><button class='secondary-btn' id='cancelSlip'>Cancel</button><button class='danger-btn' id='confirmSlip'>Confirm slip</button></div>"));
  document.getElementById("closeDialog").onclick=()=>document.getElementById("actionDialog").close();
  document.getElementById("settingsBtn").onclick=()=>showDialog(`<h3>Private Hunter Settings</h3><p><b>Account:</b> ${escapeHtml(signedInUser?.email||"Email account")}<br><b>Cloud:</b> <span>CONNECTED</span></p><p>Your Hunter data is stored in your private Firestore account and synchronised across your signed-in devices.</p><div class="button-row"><button class="secondary-btn" id="exportHunterData">Export backup</button><button class="danger-btn" id="signOutHunter">Sign out</button></div><button class="primary-btn full-btn" id="okDialog">Close</button>`);
- document.getElementById("exportHunterData").onclick=exportHunterData;
- document.getElementById("signOutHunter").onclick=()=>firebaseAuth.signOut();
  document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>openView(b.dataset.view)));
  document.getElementById("actionDialog").addEventListener("click",e=>{if(e.target.id==="confirmSlip"){document.getElementById("actionDialog").close();recordDiscipline(false);}if(e.target.id==="cancelSlip")document.getElementById("actionDialog").close();});
-}
+ document.addEventListener("click", e => {
+  if (e.target.id === "exportHunterData") exportHunterData();
+  if (e.target.id === "signOutHunter") firebaseAuth.signOut();
+ });}
 function openView(view){
  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
  if(view==="home")return;
