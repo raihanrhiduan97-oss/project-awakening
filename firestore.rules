@@ -5,8 +5,8 @@ service cloud.firestore {
     // Only that one signed-in account can access its single Hunter System state document.
     match /users/{userId}/private/{documentId} {
       allow read, write: if request.auth != null
-        && request.auth.uid == 'YOUR_FIREBASE_AUTH_UID'
-        && userId == 'YOUR_FIREBASE_AUTH_UID'
+        && request.auth.uid == 'pupm7J9MJ4b1Mn0JgMmcX0bvHoT2'
+        && userId == 'pupm7J9MJ4b1Mn0JgMmcX0bvHoT2'
         && documentId == 'state';
     }
     // Deny all other documents by default.
