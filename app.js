@@ -443,41 +443,43 @@ function showLoginMessage(message){const el=document.getElementById("loginMessag
 function startPrivateApp(){
  const cfg=window.AWAKENING_FIREBASE_CONFIG||{};
  const configured=cfg.apiKey&&cfg.apiKey!=="REPLACE_API_KEY"&&cfg.projectId&&cfg.projectId!=="REPLACE_PROJECT_ID";
- const gate=document.getElementById("loginGate"),shell=document.getElementById("appShell"),loginBtn=document.getElementById("googleLoginBtn");
- if(!configured){showLoginMessage("Setup required: add your Firebase web config and authorised Google email in firebase-config.js, then publish the updated files.");loginBtn.disabled=true;loginBtn.textContent="Firebase setup required";return;}
+ const gate=document.getElementById("loginGate"),shell=document.getElementById("appShell");
+ const authForm=document.getElementById("emailAuthForm");
+ const emailInput=document.getElementById("authEmail"),passwordInput=document.getElementById("authPassword");
+ const loginBtn=document.getElementById("emailLoginBtn"),registerBtn=document.getElementById("emailRegisterBtn");
+ if(!configured){showLoginMessage("Setup required: add the Firebase web configuration in firebase-config.js, then publish the updated files.");loginBtn.disabled=true;registerBtn.disabled=true;return;}
  if(!window.firebase){showLoginMessage("Firebase could not load. Check your internet connection and reload.");return;}
  firebase.initializeApp(cfg);firebaseAuth=firebase.auth();firebaseDb=firebase.firestore();
- loginBtn.onclick=()=>{const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});firebaseAuth.signInWithRedirect(provider).catch(err=>showLoginMessage("Google sign-in failed: "+err.message));};
- firebaseAuth.getRedirectResult().catch(err=>showLoginMessage("Sign-in failed: "+err.message));
+ const setBusy=(busy)=>{loginBtn.disabled=busy;registerBtn.disabled=busy;loginBtn.textContent=busy?"Please wait…":"Sign in";};
+ authForm.addEventListener("submit",async event=>{
+  event.preventDefault();const email=emailInput.value.trim(),password=passwordInput.value;
+  if(!email||!password){showLoginMessage("Enter your email address and password.");return;}
+  setBusy(true);try{await firebaseAuth.signInWithEmailAndPassword(email,password);}
+  catch(err){showLoginMessage("Sign-in failed: "+err.message);}finally{setBusy(false);}
+ });
+ registerBtn.addEventListener("click",async()=>{
+  const email=emailInput.value.trim(),password=passwordInput.value;
+  if(!email||!password){showLoginMessage("Enter your email address and a password of at least 6 characters.");return;}
+  if(password.length<6){showLoginMessage("Password must contain at least 6 characters.");return;}
+  setBusy(true);try{await firebaseAuth.createUserWithEmailAndPassword(email,password);}
+  catch(err){showLoginMessage("Account creation failed: "+err.message);}finally{setBusy(false);}
+ });
  firebaseAuth.onAuthStateChanged(async user=>{
-  if(!user){signedInUser=null;stateReady=false;shell.hidden=true;gate.hidden=false;showLoginMessage("Sign in with your authorised Google account to access your private Hunter System.");return;}
+  if(!user){signedInUser=null;stateReady=false;shell.hidden=true;gate.hidden=false;showLoginMessage("Sign in with your authorised email and password, or create your owner account.");return;}
   if(!window.AWAKENING_OWNER_UID||window.AWAKENING_OWNER_UID.indexOf("REPLACE_")===0){
-    showLoginMessage("SETUP STEP: Copy this Firebase Authentication UID into firebase-config.js and Firestore Rules: "+user.uid+". Keep this tab open; after updating the files, reload the app.");
-    return;
+    showLoginMessage("OWNER SETUP: Copy this Firebase Authentication UID into firebase-config.js and Firestore Rules: "+user.uid+". Keep this tab open; after updating the files and rules, reload the app.");return;
   }
-  if(user.uid!==window.AWAKENING_OWNER_UID){
-    await firebaseAuth.signOut();showLoginMessage("Access denied. This Hunter System is locked to its owner's Google account.");return;
-  }
+  if(user.uid!==window.AWAKENING_OWNER_UID){await firebaseAuth.signOut();showLoginMessage("Access denied. This Hunter System is locked to its owner's email account.");return;}
   signedInUser=user;showLoginMessage("Verifying your private Hunter data…");
   try{
-   const ref=firebaseDb.collection("users").doc(user.uid).collection("private").doc("state");
-   const snap=await ref.get();
+   const ref=firebaseDb.collection("users").doc(user.uid).collection("private").doc("state");const snap=await ref.get();
    if(snap.exists&&snap.data().state){state=normalizeState(snap.data().state);localStorage.removeItem(STORAGE_KEY);}
-   else{
-    const legacy=localStorage.getItem(STORAGE_KEY);
-    if(legacy){state=normalizeState(JSON.parse(legacy));await ref.set({state:JSON.parse(JSON.stringify(state)),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});localStorage.removeItem(STORAGE_KEY);}
-    else{state=normalizeState({});await ref.set({state:JSON.parse(JSON.stringify(state)),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}
-   }
-   stateReady=true;
-   if(state.dungeon.active){resolveAFK();state.dungeon.active=false;}
+   else{const legacy=localStorage.getItem(STORAGE_KEY);if(legacy){state=normalizeState(JSON.parse(legacy));await ref.set({state:JSON.parse(JSON.stringify(state)),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});localStorage.removeItem(STORAGE_KEY);}else{state=normalizeState({});await ref.set({state:JSON.parse(JSON.stringify(state)),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}}
+   stateReady=true;if(state.dungeon.active){resolveAFK();state.dungeon.active=false;}
    gate.hidden=true;shell.hidden=false;if(!appSetupDone){setup();appSetupDone=true;}render();setCloudStatus("SYNCED",true);
-  }catch(err){
-   console.error(err);shell.hidden=true;gate.hidden=false;
-   showLoginMessage("Could not access your private database. Check Firestore Security Rules and confirm your account UID is authorised. Details: "+err.message);
-  }
+  }catch(err){console.error(err);shell.hidden=true;gate.hidden=false;showLoginMessage("Could not access your private database. Check Firestore Security Rules and confirm your account UID is authorised. Details: "+err.message);}
  });
 }
-
 function setup(){
  document.getElementById("dungeonBtn").addEventListener("click",deployDungeon);
  document.getElementById("battleReportBtn").addEventListener("click",showReport);
@@ -491,7 +493,7 @@ function setup(){
  document.getElementById("maintainedBtn").addEventListener("click",()=>recordDiscipline(true));
  document.getElementById("slipBtn").addEventListener("click",()=>showDialog("<h3>Record a slip?</h3><p>This will reset your discipline streak, trigger a recovery mission and apply a temporary Hunter debuff. Continue only if you are ready to record honestly.</p><div class='button-row'><button class='secondary-btn' id='cancelSlip'>Cancel</button><button class='danger-btn' id='confirmSlip'>Confirm slip</button></div>"));
  document.getElementById("closeDialog").onclick=()=>document.getElementById("actionDialog").close();
- document.getElementById("settingsBtn").onclick=()=>showDialog(`<h3>Private Hunter Settings</h3><p><b>Account:</b> ${escapeHtml(signedInUser?.email||"Google account")}<br><b>Cloud:</b> <span>CONNECTED</span></p><p>Your Hunter data is stored in your private Firestore account and synchronised across your signed-in devices.</p><div class="button-row"><button class="secondary-btn" id="exportHunterData">Export backup</button><button class="danger-btn" id="signOutHunter">Sign out</button></div><button class="primary-btn full-btn" id="okDialog">Close</button>`);
+ document.getElementById("settingsBtn").onclick=()=>showDialog(`<h3>Private Hunter Settings</h3><p><b>Account:</b> ${escapeHtml(signedInUser?.email||"Email account")}<br><b>Cloud:</b> <span>CONNECTED</span></p><p>Your Hunter data is stored in your private Firestore account and synchronised across your signed-in devices.</p><div class="button-row"><button class="secondary-btn" id="exportHunterData">Export backup</button><button class="danger-btn" id="signOutHunter">Sign out</button></div><button class="primary-btn full-btn" id="okDialog">Close</button>`);
  document.getElementById("exportHunterData").onclick=exportHunterData;
  document.getElementById("signOutHunter").onclick=()=>firebaseAuth.signOut();
  document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>openView(b.dataset.view)));

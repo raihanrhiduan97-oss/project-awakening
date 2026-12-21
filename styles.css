@@ -295,3 +295,10 @@ body {
 [hidden]{display:none!important}
 
 .cloud-indicator{font-size:.62rem;letter-spacing:.12em;color:#75d6b0;margin-top:5px;font-weight:700}
+
+/* Email/password authentication */
+.auth-form{display:grid;gap:9px;text-align:left;margin-top:18px}
+.auth-form label{font-size:.78rem;color:#aab9ce;letter-spacing:.03em}
+.auth-form input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:10px;border:1px solid rgba(117,166,226,.32);background:#080f1d;color:#e9f2ff;font:inherit;outline:none}
+.auth-form input:focus{border-color:#65b8ff;box-shadow:0 0 0 3px rgba(70,154,230,.13)}
+.auth-form button{margin-top:5px}

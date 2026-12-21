@@ -16,8 +16,15 @@
       <div class="eyebrow">PROJECT AWAKENING · PRIVATE ACCESS</div>
       <div class="login-emblem">✦</div>
       <h1>HUNTER AUTHENTICATION</h1>
-      <p id="loginMessage">Sign in with your authorised Google account to access your private Hunter System.</p>
-      <button id="googleLoginBtn" class="primary-btn full-btn">Continue with Google</button>
+      <p id="loginMessage">Sign in with your authorised email and password to access your private Hunter System.</p>
+      <form id="emailAuthForm" class="auth-form">
+        <label for="authEmail">Email address</label>
+        <input id="authEmail" type="email" autocomplete="username" placeholder="Enter your email" required>
+        <label for="authPassword">Password</label>
+        <input id="authPassword" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="6" required>
+        <button id="emailLoginBtn" type="submit" class="primary-btn full-btn">Sign in</button>
+        <button id="emailRegisterBtn" type="button" class="secondary-btn full-btn">Create account</button>
+      </form>
       <small>Single-user access · Cloud sync · Private database</small>
     </div>
   </section>
